@@ -380,4 +380,11 @@
         <jackson3-bom-version>3.2.3</jackson3-bom-version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
+	<repositories>
+		<repository>
+			<id>oas32-maven-repo</id>
+			<url>https://khayashi4337.github.io/oas32-maven-repo/</url>
+		</repository>
+	</repositories>
+
 </project>
