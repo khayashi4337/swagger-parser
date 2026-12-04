@@ -418,7 +418,7 @@
           2.13.2 is still affected by CVE-2020-36518.
           This version pin for jackson-databind can be removed when bumping jackson to 2.14
           -->
-        <jackson-databind-version>2.13.2.2</jackson-databind-version>
+        <jackson-databind-version>2.18.11</jackson-databind-version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <sonatypeOssDistMgmtSnapshotsUrl>https://oss.sonatype.org/content/repositories/snapshots/</sonatypeOssDistMgmtSnapshotsUrl>
     </properties>
