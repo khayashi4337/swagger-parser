@@ -413,7 +413,7 @@
         <wiremock-version>2.15.0</wiremock-version>
         <surefire-version>2.22.2</surefire-version>
         <commons-lang-version>3.2.1</commons-lang-version>
-        <jackson-version>2.13.2</jackson-version>
+        <jackson-version>2.18.11</jackson-version>
         <!--
           2.13.2 is still affected by CVE-2020-36518.
           This version pin for jackson-databind can be removed when bumping jackson to 2.14
