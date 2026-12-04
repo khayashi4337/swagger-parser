@@ -1,0 +1,80 @@
+name: oas32 publish
+on:
+  push:
+    branches: [oas32-integration-jackson3]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Compute date-based version
+        id: ver
+        run: |
+          CURRENT=$(python3 -c "
+import xml.etree.ElementTree as ET
+t = ET.parse('pom.xml')
+r = t.getroot()
+ns = ''
+if r.tag.startswith('{'):
+    ns = r.tag.split('}')[0] + '}'
+v = r.find(f'{ns}version')
+if v is None:
+    v = r.find(f'{ns}parent/{ns}version')
+print(v.text.strip())
+")
+          BASE=$(echo "$CURRENT" | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+-oas32)(\.[0-9]+)?$/\1/')
+          TODAY=$(date +%Y%m%d)
+          echo "version=${BASE}.${TODAY}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout maven repo
+        uses: actions/checkout@v4
+        with:
+          repository: khayashi4337/oas32-maven-repo
+          token: ${{ secrets.OAS32_PUBLISH_PAT }}
+          path: maven-repo
+
+      - name: Avoid same-day collision
+        id: coll
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          N=2
+          FINAL="$V"
+          while [ -d "maven-repo/io/swagger/parser/v3/swagger-parser/$FINAL" ]; do
+            FINAL="${V}-$N"
+            N=$((N+1))
+          done
+          echo "version=$FINAL" >> "$GITHUB_OUTPUT"
+
+      - name: Set version
+        run: mvn -B -Dmaven.wagon.http.retryHandler.count=5 versions:set -DnewVersion="${{ steps.coll.outputs.version }}" --no-transfer-progress -q
+
+      - name: Build with tests
+        run: mvn -B -Dmaven.wagon.http.retryHandler.count=5 install --no-transfer-progress
+
+      - name: Deploy into maven repo clone
+        run: |
+          DEPLOY_DIR="$PWD/maven-repo"
+          mvn -B -Dmaven.wagon.http.retryHandler.count=5 deploy -DskipTests --no-transfer-progress \
+            -DaltDeploymentRepository=local::default::file://$DEPLOY_DIR
+
+      - name: Commit and push maven repo
+        working-directory: maven-repo
+        run: |
+          git config user.name "oas32-publish-bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to publish"
+            exit 0
+          fi
+          git commit -m "publish swagger-parser ${{ steps.coll.outputs.version }}"
+          git push origin main
